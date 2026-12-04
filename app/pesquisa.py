@@ -2158,14 +2158,17 @@ def verificarDeclaracao():
         DATE_FORMAT(indicacoes.inicio,'%d/%m/%Y'),
         DATE_FORMAT(indicacoes.fim,'%d/%m/%Y'),
         UPPER(editalProjeto.nome),
-        indicacoes.id
+        indicacoes.id,
+        editalProjeto.titulo
         FROM indicacoes, editalProjeto
         WHERE indicacoes.idProjeto = editalProjeto.id AND indicacoes.id=%s"""
     resultado_disc, _ = executarSelect2(consulta_disc, tipo=0, valores=(AES_KEY, id_doc))
     if resultado_disc:
         # Página pública: o CPF aparece mascarado (LGPD, necessidade)
-        linha_disc = (resultado_disc[0][0], mascarar_cpf(resultado_disc[0][1])) + tuple(resultado_disc[0][2:])
-        if verificar_codigo_auth(id_doc, linha_disc[2], codigo, 'declaracao_discente'):
+        linha_disc = (resultado_disc[0][0], mascarar_cpf(resultado_disc[0][1])) + tuple(resultado_disc[0][2:7])
+        # O código é gerado com o título como está gravado; o UPPER é só para exibir
+        titulo_original = resultado_disc[0][7]
+        if verificar_codigo_auth(id_doc, titulo_original, codigo, 'declaracao_discente'):
             return render_template('verificar_declaracao.html', resultado='valido', tipo='discente', dados=linha_disc, erro=None)
     return render_template('verificar_declaracao.html', resultado='invalido', tipo=None, dados=None, erro="Código inválido. Este documento pode não ter sido emitido pelo sistema.")
 
@@ -3817,12 +3820,14 @@ def meuCertificado2018():
                     f"contabilizando um total de {projeto[9]} horas."
                 )
 
+                # Sem código de autenticação: o /verificarDeclaracao não consulta cadastro_geral,
+                # e imprimir o token como código fazia parecer verificável o que não é
                 return invocar_declaracao_overlay(
                     corpo_html=corpo,
                     data_extenso=data_agora,
                     rotulo_id="Token do Certificado",
                     id_ref=token,
-                    identificador=token,
+                    identificador="",
                     nome_arquivo_download=f"certificado_{token}.pdf",
                     tipo_documento="CERTIFICADO"
                 )
@@ -3890,12 +3895,15 @@ def meuCertificado():
                     f"contabilizando um total de {projeto[9]} horas."
                 )
 
+                # Mesmo código da declaração do discente: o /verificarDeclaracao já reconhece
+                identificador = gerar_codigo_auth(idIndicacao, projeto[5], 'declaracao_discente')
+
                 return invocar_declaracao_overlay(
                     corpo_html=corpo,
                     data_extenso=data_agora,
                     rotulo_id="ID da Indicação",
                     id_ref=idIndicacao,
-                    identificador=idIndicacao,
+                    identificador=identificador,
                     nome_arquivo_download=f"certificado_discente_{idIndicacao}.pdf",
                     tipo_documento="CERTIFICADO"
                 )

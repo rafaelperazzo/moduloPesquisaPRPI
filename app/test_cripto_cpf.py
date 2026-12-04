@@ -125,7 +125,7 @@ def test_api_indicacao_cpf_invalido_nao_consulta(client, monkeypatch):
 def test_verificacao_publica_mostra_cpf_mascarado(client, monkeypatch):
     def select(consulta, tipo=0, valores=()):
         if 'indicacoes.id=%s' in consulta:  # consulta do discente (a do projeto também cita indicacoes)
-            return ([('Maria', '123.456.789-01', 'PROJETO X', '01/01/2026', '31/12/2026', 'PROF A', 7)], 1)
+            return ([('Maria', '123.456.789-01', 'PROJETO X', '01/01/2026', '31/12/2026', 'PROF A', 7, 'Projeto X')], 1)
         return ([], 0)
     monkeypatch.setattr(P, 'executarSelect2', select)
     monkeypatch.setattr(P, 'verificar_codigo_auth', lambda *a: True)
